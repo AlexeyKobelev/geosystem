@@ -1,0 +1,14 @@
+{
+  "latitude": 53.517612,
+  "longitude": 158.380791,
+  "radius_km": 200.0,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5,
+  "name": "Камчатка · жилой дом",
+  "building_type": "residential",
+  "as_of": "2026-12-24",
+  "year": 2026,
+  "include_soil": false,
+  "include_itrf": false
+}

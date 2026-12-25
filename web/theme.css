@@ -1,0 +1,308 @@
+:root {
+  color-scheme: light;
+  --page: #f1f3f7;
+  --surface: #fff;
+  --ink: #192136;
+  --gray: #566379;
+  --border: #dfe4ec;
+  --field-border: #cbd3df;
+  --muted-bg: #f3f5f9;
+  --hover: #e6edfe;
+  --selected: #eaf1ff;
+  --accent: #2155cc;
+  --action: #245be0;
+  --action-hover: #184bc8;
+  --on-action: white;
+  --warning: #914a06;
+  --warn-bg: #fff3de;
+  --danger: #a42e31;
+  --danger-bg: #fff0f1;
+  --bar: #4477ec;
+  --partial: #e58927;
+  --outline: #193ea9;
+  --boundary: #182849;
+  --vector: #203b80;
+  --local-vector: #8345a5;
+  --plate: #e65f28;
+  --nav: var(--surface);
+  --mist: var(--muted-bg);
+  --positive: #087861;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #10131a;
+  --surface: #1a1f2a;
+  --ink: #edf1fb;
+  --gray: #adb9d0;
+  --border: #30394a;
+  --field-border: #414e65;
+  --muted-bg: #242c3b;
+  --hover: #303f5c;
+  --selected: #25385d;
+  --accent: #92baff;
+  --action: #82acff;
+  --action-hover: #a2c2ff;
+  --on-action: #0c1a34;
+  --warning: #ffca81;
+  --warn-bg: #392e24;
+  --danger: #ffa3a7;
+  --danger-bg: #43252f;
+  --bar: #719fff;
+  --partial: #ffaf52;
+  --outline: #72ccff;
+  --boundary: #f1f5ff;
+  --vector: #b1d5ff;
+  --local-vector: #dfacff;
+  --positive: #6ce3be;
+}
+header {
+  border-bottom: 1px solid var(--border);
+}
+header,
+.brand,
+.links button:hover {
+  color: var(--ink);
+}
+.brand svg {
+  stroke: var(--action);
+}
+.links .active,
+.links button:hover {
+  color: var(--accent);
+}
+.links .active:after {
+  background: var(--action);
+}
+#health.ok {
+  color: var(--positive);
+}
+#health.ok:before {
+  background: currentColor;
+  box-shadow: none;
+}
+.theme-switch,
+.switches {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--muted-bg);
+  width: max-content;
+}
+.theme-switch button,
+.switches button {
+  border: 0;
+  background: transparent;
+  color: var(--gray);
+}
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+}
+.theme-switch button:hover,
+.switches button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.theme-switch [aria-pressed='true'],
+.switches button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 5px #0c193326;
+}
+.primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+#go {
+  font-weight: 680;
+}
+#searchform:focus-within {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+input::placeholder {
+  color: var(--gray);
+  opacity: 1;
+}
+input[type='checkbox'] {
+  accent-color: var(--action);
+}
+[data-theme='dark'] :is(input, select):not([type='checkbox'], [type='range'], [type='search']),
+[data-theme='dark'] #searchform {
+  background: #141925;
+}
+[data-theme='dark'] #textureProfile .silt {
+  color: #8cd6ff;
+}
+[data-theme='dark'] .leaflet-base-pane {
+  filter: brightness(0.43) saturate(1.18) hue-rotate(12deg);
+}
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(0.93) hue-rotate(180deg) saturate(0.5) brightness(0.85);
+}
+[data-theme='dark'] :is(#map, #resultMap) {
+  background: #233953;
+}
+[data-theme='dark'] .vect svg {
+  filter: drop-shadow(0 1px 1px #0a162b);
+}
+[data-theme='dark'] :is(#map, #resultMap) .city span {
+  color: white;
+  text-shadow:
+    0 0 3px #081628,
+    1px 1px 2px #081628,
+    -1px -1px 2px #081628;
+}
+.pin div {
+  background: var(--action);
+  border-color: var(--surface);
+}
+.pin div:before {
+  background: var(--on-action);
+}
+.leaflet-bar a,
+.leaflet-bar a:hover,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-tooltip {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.leaflet-container .leaflet-control-attribution,
+.leaflet-control-scale-line {
+  background: var(--surface);
+  color: var(--gray);
+  text-shadow: none;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--accent);
+}
+#out .kpis {
+  background: none;
+  gap: 12px;
+}
+#out .kpis > div {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+#historyKpis b,
+.metrics b {
+  font-weight: 670;
+  color: var(--ink);
+}
+#historyKpis > div:first-child b,
+#stats > div:first-child b {
+  color: var(--accent);
+}
+#topEvents > div:hover {
+  background: var(--muted-bg);
+}
+#designCards article {
+  border-top: 1px solid var(--border);
+}
+#designCards small {
+  color: var(--accent);
+  font-weight: 600;
+}
+#designCards article .deliverable {
+  background: var(--muted-bg);
+}
+#chartBody .annual-bars {
+  margin-block: 14px;
+  min-height: 205px;
+  background: repeating-linear-gradient(to top, transparent 0 38px, var(--border) 38px 39px);
+  background-position: 0 -23px;
+}
+#chartBody .annual-bars div {
+  min-width: 60px;
+}
+.annual-bars div:hover i {
+  filter: brightness(1.15);
+}
+.annual-bars div:hover b {
+  color: var(--accent);
+}
+.annual-bars[data-chart='depth'] i {
+  background: #269e9a;
+}
+.annual-bars[data-chart='magnitude'] i {
+  background: #9872eb;
+}
+#historyDash .plot-heading {
+  margin: 18px 0 3px;
+}
+#historyDash .plot-heading h3 {
+  font-size: 15px;
+}
+.panel {
+  min-width: 0;
+}
+@media (max-width: 950px) {
+  nav {
+    gap: 10px;
+  }
+  .links button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 600px) {
+  nav {
+    gap: 0;
+  }
+  .theme-switch {
+    margin-left: auto;
+  }
+  .theme-switch button {
+    width: 32px;
+  }
+  .links button {
+    padding-inline: 4px;
+  }
+  #health {
+    display: none;
+  }
+  .switches {
+    max-width: 100%;
+    width: 100%;
+  }
+  .switches button {
+    font-size: 12px;
+    padding: 7px 3px;
+    flex: auto;
+  }
+}
+#chartBody .annual-bars div {
+  cursor: crosshair;
+}
+#chartBody .annual-bars div:is(:hover, :focus-visible) {
+  background: var(--selected);
+}
+#chartBody .annual-bars div:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.bar-info {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--muted-bg);
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+@media (max-width: 600px) {
+  #historyKpis b {
+    font-size: 19px;
+  }
+  #historyKpis > div {
+    padding: 10px;
+  }
+  #out .kpis {
+    gap: 7px;
+  }
+}

@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/web/theme.js?v=2.14.1"></script>
+    <title>GeoSystem · Оценка площадки</title>
+    <link rel="stylesheet" href="/web/vendor/leaflet.css?v=2.14.1" />
+    <link rel="stylesheet" href="/web/style.css?v=2.14.1" />
+    <script defer src="/web/vendor/leaflet.js?v=2.14.1"></script>
+    <script defer src="/web/dashboards.js?v=2.14.1"></script>
+    <script defer src="/web/soil.js?v=2.14.1"></script>
+    <script defer src="/web/hazard.js?v=2.14.1"></script>
+    <script defer src="/web/advice.js?v=2.14.1"></script>
+    <script defer src="/web/app.js?v=2.14.1"></script>
+    <link rel="stylesheet" href="/web/workspace.css?v=2.14.1" />
+    <script defer src="/web/workspace.js?v=2.14.1"></script>
+    <link rel="stylesheet" href="/web/theme.css?v=2.14.1" />
+    <link rel="stylesheet" href="/web/compare.css?v=2.14.1" />
+    <script defer src="/web/compare.js?v=2.14.1"></script>
+    <link rel="stylesheet" href="/web/desk.css?v=2.14.1" />
+    <script defer src="/web/desk.js?v=2.14.1"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/" class="brand"
+          ><svg
+            viewBox="0 0 36 36"
+            width="36"
+            height="36"
+            fill="none"
+            stroke="#52dbc1"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12 18 3l16 9-16 9zM2 18l16 9 16-9M2 24l16 9 16-9" /></svg
+          >GeoSystem</a
+        >
+        <div class="links">
+          <button class="active" title="Площадка" id="home">
+            <svg
+              aria-hidden="true"
+              class="symbol"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" /></svg
+            >Площадка</button
+          ><button title="История" id="recent">
+            <svg
+              aria-hidden="true"
+              class="symbol"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l4 2" /></svg
+            >История</button
+          ><button title="Источники" id="sources">
+            <svg
+              aria-hidden="true"
+              class="symbol"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0"
+              /></svg
+            >Источники
+          </button>
+        </div>
+        <span id="health">Подключение…</span>
+        <div class="theme-switch" role="group" aria-label="Цветовая тема">
+          <button data-mode="light" title="Светлая тема" aria-label="Светлая тема">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              />
+            </svg>
+          </button>
+          <button data-mode="dark" title="Тёмная тема" aria-label="Тёмная тема">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main data-view="editor">
+      <div class="heading">
+        <div class="screen-label">
+          <button
+            id="back"
+            class="back"
+            hidden
+            title="Вернуться к карте"
+            aria-label="Вернуться к карте"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+          </button>
+          <div class="screen-text">
+            <h1 id="screenTitle" tabindex="-1">Оценка площадки</h1>
+            <div class="context" hidden><span id="place"></span><span id="note"></span></div>
+          </div>
+        </div>
+        <div class="compare-actions">
+          <button
+            id="editProject"
+            hidden
+            title="Изменить параметры площадки"
+            aria-label="Изменить параметры площадки"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9M4 16 16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1zM14 6l3 3" /></svg
+            ><span>Изменить</span>
+          </button>
+          <button
+            id="addSaved"
+            hidden
+            title="Добавить в сравнение"
+            aria-label="Добавить в сравнение"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="7" width="7" height="14" rx="1" />
+              <rect x="14" y="3" width="7" height="18" rx="1" /></svg
+            ><span id="saveLabel">В сравнение</span>
+          </button>
+          <a
+            class="primary"
+            id="report"
+            download
+            hidden
+            title="Скачать отчёт PDF"
+            aria-label="Скачать отчёт PDF"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></svg
+            >PDF</a
+          >
+          <button
+            id="toggleCompare"
+            title="Сравнить площадки"
+            aria-label="Сравнить площадки"
+            aria-controls="tray"
+            aria-expanded="false"
+          >
+            <svg
+              class="symbol"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <rect x="3" y="7" width="7" height="14" rx="1" />
+              <rect x="14" y="3" width="7" height="18" rx="1" />
+            </svg>
+            <span class="compare-label">Сравнить площадки</span><span id="trayCount"></span>
+          </button>
+          <button id="reset" title="Сбросить" aria-label="Сбросить">
+            <svg
+              aria-hidden="true"
+              class="symbol"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg
+            >Сбросить
+          </button>
+        </div>
+      </div>
+      <section id="tray" hidden aria-label="Выбор площадок">
+        <div class="row">
+          <h2>Площадки для сравнения</h2>
+          <button class="link" id="clearTray">Очистить список</button>
+        </div>
+        <div id="picked"></div>
+        <p id="trayHint" class="sub"></p>
+        <div class="compare-actions">
+          <button type="button" id="savePoint">+ Добавить точку с карты</button>
+          <button id="fromRecent">Из истории</button>
+          <button id="openCompare" class="primary" disabled>Сравнить</button>
+        </div>
+        <div role="status" id="trayStatus"></div>
+      </section>
+      <div id="stage" role="region" aria-labelledby="screenTitle">
+        <div class="grid" id="editor">
+          <div class="left">
+            <section class="mapcard">
+              <div class="tools">
+                <div class="locator">
+                  <form id="searchform" role="search">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <circle cx="10" cy="10" r="7" />
+                      <path d="m15 15 6 6" />
+                    </svg>
+                    <input
+                      type="search"
+                      id="query"
+                      title="Поиск адреса через Photon. Координаты обрабатываются локально."
+                      placeholder="Адрес или координаты"
+                      aria-label="Адрес или координаты"
+                      maxlength="180"
+                      required
+                      autocomplete="off"
+                    />
+                    <button class="primary">Найти</button>
+                  </form>
+                  <div id="matches" role="status" hidden></div>
+                </div>
+                <div id="modes" class="pill">
+                  <button id="circle" class="picked"><span>◯</span> Радиус</button
+                  ><button id="draw">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                    >
+                      <path d="M3 4l10-2 2 11-7 3-5-5Z" />
+                    </svg>
+                    Контур
+                  </button>
+                </div>
+                <div class="layer-picker">
+                  <button
+                    id="layerButton"
+                    title="Слои карты"
+                    aria-label="Слои карты"
+                    aria-controls="layerList"
+                    aria-expanded="false"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg
+                    ><span>Слои</span
+                    ><svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+                  <div id="layerList" role="group" aria-label="Слои карты" hidden>
+                    <button type="button" id="showBound" aria-pressed="true">
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M2 12h4m4 0h4m4 0h4" /></svg
+                      ><span>Границы плит</span
+                      ><svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 12l5 5L20 6" />
+                      </svg></button
+                    ><button type="button" id="showArrow" aria-pressed="true">
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M5 19 19 5M6 5h13v13" /></svg
+                      ><span>Движение GSRM</span
+                      ><svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 12l5 5L20 6" />
+                      </svg></button
+                    ><button type="button" id="showQuakes" aria-pressed="false">
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z" /></svg
+                      ><span>Эпицентры</span
+                      ><svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 12l5 5L20 6" />
+                      </svg></button
+                    ><button type="button" id="streets" aria-pressed="true">
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" /></svg
+                      ><span>Улицы OSM</span
+                      ><svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 12l5 5L20 6" />
+                      </svg>
+                    </button>
+                    <div id="zoneToggle" hidden>
+                      <button type="button" id="showZones" aria-pressed="false">
+                        <svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="M12 2l9 5v10l-9 5-9-5V7Z" /></svg
+                        ><span>Зоны опасности · Mw ≥ 6</span
+                        ><svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="M4 12l5 5L20 6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  id="expand"
+                  aria-label="Развернуть карту"
+                  title="Развернуть карту"
+                  aria-pressed="false"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="symbol"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
+                  </svg>
+                </button>
+              </div>
+              <div id="drawtools" class="pill" hidden>
+                <button id="redraw" title="Начать новый контур без смены режима">Заново</button>
+                <button id="undo">Назад</button><button id="cancelDraw">Отмена</button
+                ><button id="finish" class="primary">Готово</button>
+              </div>
+              <div class="mapwrap">
+                <div id="map" aria-label="Интерактивная карта выбора площадки"></div>
+                <button
+                  id="focus"
+                  title="Показать выбранный район"
+                  aria-label="Показать выбранный район"
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    fill="none"
+                    stroke-width="1.8"
+                  >
+                    <circle cx="12" cy="12" r="7" />
+                    <circle cx="12" cy="12" r="2" />
+                    <path d="M12 1v5m0 12v5M1 12h5m12 0h5" />
+                  </svg>
+                </button>
+              </div>
+              <p class="caption" id="hint" role="status"></p>
+              <div class="coordinates">
+                <label>Широта<input id="lat" value="53.037" inputmode="decimal" /></label>
+                <label>Долгота<input id="lon" value="158.655" inputmode="decimal" /></label>
+                <button id="locate">Перейти</button>
+                <label class="radius"
+                  >Радиус, км<input
+                    id="radius"
+                    type="number"
+                    step="any"
+                    min="1"
+                    max="1000"
+                    value="200"
+                /></label>
+              </div>
+              <p id="location" class="caption"></p>
+            </section>
+          </div>
+          <aside>
+            <section>
+              <h2>
+                <svg
+                  aria-hidden="true"
+                  class="symbol"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z" /></svg
+                >Параметры проекта
+              </h2>
+              <button type="button" id="moreParams" aria-controls="project" aria-expanded="false">
+                Настройки
+              </button>
+              <form id="project">
+                <label
+                  >Название проекта<input name="name" required maxlength="96" value="Площадка 01"
+                /></label>
+                <label
+                  >Тип объекта<select name="building_type">
+                    <option value="residential">Жилое здание</option>
+                    <option value="hospital">Больница</option>
+                    <option value="school">Школа</option>
+                    <option value="industrial">Промышленный объект</option>
+                    <option value="mine">Шахта (подземная добыча)</option>
+                    <option value="other">Другой объект</option>
+                  </select></label
+                >
+                <label class="date-row"
+                  >Дата оценки<input name="as_of" required type="date"
+                /></label>
+                <div class="soil-opt">
+                  <label class="soilCheck"
+                    ><input id="soilOnline" type="checkbox" />Уточнить грунты через USGS и
+                    ISRIC</label
+                  >
+                  <p>При включении сервисы получат координаты участка.</p>
+                </div>
+                <div class="sectiontitle">
+                  <svg
+                    aria-hidden="true"
+                    class="symbol"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 20h18M5 16v-5m6 5V4m6 12V8" /></svg
+                  >Наблюдения и прогноз
+                </div>
+                <div class="pair">
+                  <label
+                    >С года<input
+                      name="start_year"
+                      type="number"
+                      min="1904"
+                      value="2021"
+                      required /></label
+                  ><label
+                    >По год<input name="end_year" type="number" min="1904" value="2026" required
+                  /></label>
+                </div>
+                <div class="pair">
+                  <label
+                    >Магнитуда от (Mw)<input
+                      name="min_mw"
+                      type="number"
+                      step=".1"
+                      min="4"
+                      max="10"
+                      value="4.5"
+                      required /></label
+                  ><label
+                    >Год прогноза<input
+                      name="year"
+                      type="number"
+                      min="2026"
+                      max="2100"
+                      value="2026"
+                      required
+                  /></label>
+                </div>
+                <p id="drawingHelp" role="status" hidden></p>
+                <button class="primary" id="go">
+                  Оценить и сохранить
+                  <svg
+                    aria-hidden="true"
+                    class="symbol"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 12h16m-6-6 6 6-6 6" />
+                  </svg>
+                </button>
+                <button type="submit" id="saveForCompare" hidden>Сохранить для сравнения</button>
+                <div id="error" role="alert"></div>
+              </form>
+              <p class="sub">
+                Фильтры влияют на историю. Для оценки участка учитываем события в радиусе 200 км.
+              </p>
+            </section>
+          </aside>
+        </div>
+        <div class="observations" hidden>
+          <section class="scope" id="areaStats" hidden>
+            <div class="row">
+              <h2>
+                <svg
+                  aria-hidden="true"
+                  class="symbol"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M2 12h5l3-9 4 18 3-9h5" /></svg
+                >Землетрясения в районе
+              </h2>
+              <small id="range"></small>
+            </div>
+            <div id="stats" class="metrics"></div>
+            <h3 id="liveHeading"></h3>
+            <div id="annualPreview"></div>
+            <p id="statnote"></p>
+          </section>
+          <section class="tectonic" id="movement" hidden>
+            <div class="row">
+              <h2>
+                <svg
+                  aria-hidden="true"
+                  class="symbol"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" /></svg
+                >Движение плит
+              </h2>
+              <small>PB2002 · GSRM</small>
+            </div>
+            <div class="metrics" id="plates"></div>
+            <div id="localVector"></div>
+            <p id="tectnote"></p>
+            <div class="extra">
+              <label><input id="itrf" type="checkbox" />Запросить движение точки по ITRF2020</label>
+              <p>При включении широта и долгота передаются в EarthScope.</p>
+              <div id="itrfdata" role="status"></div>
+            </div>
+          </section>
+        </div>
+        <section id="out" hidden>
+          <div id="overview">
+            <h3 id="status"></h3>
+            <p id="noMap" hidden></p>
+            <div id="advice" hidden aria-labelledby="decisionHeadline">
+              <div id="projectLimit" hidden></div>
+              <div class="advice-banner">
+                <div class="advice-label">Оценка площадки <span id="decisionStage"></span></div>
+                <h2 id="decisionHeadline"></h2>
+                <p id="decisionNow"></p>
+                <p id="decisionPosition"></p>
+                <div id="briefLinks">
+                  <button id="toDesign" class="link">Что предусмотреть в проекте →</button>
+                </div>
+              </div>
+              <div id="siteProfile"></div>
+              <div id="decisionNotes">
+                <div class="advice-note">
+                  <h3>Что нужно уточнить</h3>
+                  <ul id="limitations"></ul>
+                </div>
+                <div class="advice-note">
+                  <h3>Что может повлиять на проект</h3>
+                  <ul id="warnings"></ul>
+                </div>
+              </div>
+              <div class="review-point">
+                <b>Когда повторить оценку</b>
+                <p id="decisionCheck"></p>
+              </div>
+
+              <p id="decisionScope"></p>
+            </div>
+          </div>
+          <div id="designBrief"><div id="designCards"></div></div>
+          <div class="dash" id="impactDash" hidden></div>
+          <div id="plateDash" class="dash"></div>
+          <div id="hazard" hidden>
+            <div class="hazard-layout">
+              <div class="hazard-frame">
+                <div class="map-tools">
+                  <label for="transparency"
+                    >Прозрачность зон
+                    <output id="transparencyValue" for="transparency">58 %</output></label
+                  >
+                  <input id="transparency" type="range" min="0" max="100" step="1" value="58" />
+                  <button type="button" id="resetMap" title="К участку" aria-label="К участку">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="7" />
+                      <path d="M12 1v5M12 18v5M1 12h5m12 0h5" />
+                      <circle cx="12" cy="12" r="2" /></svg
+                    ><span>К участку</span>
+                  </button>
+                  <a id="downloadMap" download title="Скачать карту в PNG">PNG ↓</a>
+                </div>
+                <div class="result-frame">
+                  <div id="mapLoading" role="status" hidden>Загружаем зоны опасности…</div>
+                  <img id="mapFallback" alt="Сохранённая карта опасности" hidden />
+                  <div
+                    id="resultMap"
+                    aria-label="Вероятность землетрясения магнитудой от 6 по ячейкам"
+                  ></div>
+                </div>
+                <div id="zoneLegend"></div>
+                <p class="map-help">
+                  Точка обозначает участок, линия вокруг неё — границу района. Нажмите на ячейку,
+                  чтобы узнать вероятность. В PNG и PDF прозрачность фиксирована.
+                </p>
+              </div>
+              <div class="hazard-info">
+                <small>Вероятность в ячейке участка</small>
+                <strong id="siteProbability"></strong>
+                <p id="hazardPeriod"></p>
+                <hr />
+                <small>Диапазон по району</small>
+                <b id="hazardRange"></b>
+                <p id="hazardCoverage"></p>
+                <div id="inspector">
+                  <label for="pickCell">Ячейка на карте</label>
+                  <select id="pickCell"></select>
+                  <output id="cellValue" for="pickCell" aria-live="polite"></output
+                  ><small id="zoneId"></small>
+                </div>
+                <p id="mapNotice" role="status"></p>
+                <p>
+                  Серым отмечены ячейки, для которых полнота каталога не подтверждена. Вероятности
+                  относятся к целым ячейкам. Суммировать их по району нельзя.
+                </p>
+                <a id="openMap" target="_blank" rel="noopener">Открыть карту в PNG ↗</a>
+              </div>
+            </div>
+          </div>
+          <div class="dash" id="historyDash">
+            <div class="row">
+              <h2>История землетрясений</h2>
+              <small id="historyScope"></small>
+            </div>
+            <p>
+              Здесь собраны события из каталога за выбранные годы. Mw — магнитуда, которая
+              характеризует размер землетрясения. Сила толчков на участке зависит также от
+              расстояния, глубины и грунтов.
+            </p>
+            <div class="kpis" id="historyKpis"></div>
+            <div class="dashgrid">
+              <div class="panel">
+                <div class="switches" id="switches"></div>
+                <div class="row plot-heading">
+                  <h3 id="chartTitle"></h3>
+                  <a id="historyPlot" target="_blank" rel="noopener">PNG ↗</a>
+                </div>
+                <div id="chartBody"></div>
+                <p id="sourceNote"></p>
+              </div>
+              <div class="panel" id="pastEvents">
+                <h3>Сильнейшие события</h3>
+                <p>До пяти записей с наибольшей магнитудой в выбранном районе</p>
+                <div id="topEvents"></div>
+                <p>
+                  Расстояние измерено от площадки до эпицентра. Для архивных событий указан год.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="dash" id="forecastDash">
+            <div class="row">
+              <h2>Вероятность землетрясений у участка</h2>
+              <small id="forecastScope"></small>
+            </div>
+            <p id="forecastNote"></p>
+            <div id="futureGrid" class="dashgrid">
+              <div class="panel">
+                <div class="row">
+                  <h3>Вероятность за год</h3>
+                  <a id="forecastPlot" target="_blank" rel="noopener">PNG ↗</a>
+                </div>
+                <p>Выберите минимальную магнитуду. Чем длиннее полоса, тем выше вероятность.</p>
+                <div id="probRows"></div>
+                <small
+                  >* Справочная оценка. В каталоге могут отсутствовать события такой
+                  магнитуды.</small
+                >
+              </div>
+              <div class="panel" id="futureDetail" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="dash" id="soilDash" hidden>
+            <div class="row">
+              <h2>Грунтовые условия площадки</h2>
+              <small id="soilLocation"></small>
+            </div>
+            <div class="dashgrid">
+              <div class="panel">
+                <h3>Скорость поперечных волн · Vs30</h3>
+                <div class="soilLayout">
+                  <div>
+                    <small>Скорость волн</small><strong id="soilValue"></strong>
+                    <b id="soilBasis"></b>
+                    <p id="soilReport"></p>
+                    <p id="soilNode"></p>
+                  </div>
+                  <div id="matrixGroup">
+                    <div
+                      id="matrix"
+                      role="img"
+                      aria-label="Сетка Vs30 вокруг ближайшего узла USGS"
+                    ></div>
+                    <small id="nodeLabel"></small>
+                  </div>
+                </div>
+                <div id="soilLegend" class="soilLegend"></div>
+                <p>
+                  Vs30 характеризует прохождение поперечных волн через верхние 30 м. Интервалы в м/с
+                  задают очередность проверки.
+                </p>
+                <p id="usgsTrace"></p>
+              </div>
+              <div class="panel">
+                <h3>Состав почвы до 2 м · SoilGrids</h3>
+                <p>Доли фракций по массе, %</p>
+                <div id="textureProfile"></div>
+                <p id="isricTrace"></p>
+              </div>
+            </div>
+            <p id="soilWarning"></p>
+          </div>
+        </section>
+      </div>
+      <div id="dock" aria-label="Разделы площадки" role="navigation">
+        <p id="previewStatus" role="status">Загружаем данные района…</p>
+        <button id="prevTiles" aria-label="Предыдущие плитки" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+        <div id="tiles"></div>
+        <button id="nextTiles" aria-label="Следующие плитки" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+      </div>
+      <div class="sr-only" id="deskMessage" role="status"></div>
+    </main>
+    <dialog id="compareDialog" aria-labelledby="compareTitle">
+      <div class="row">
+        <h2 id="compareTitle">Сравнение площадок</h2>
+        <div class="compare-actions">
+          <button id="comparePDF">Скачать PDF</button><button id="closeCompare">Закрыть</button>
+        </div>
+      </div>
+      <div id="compareBody"></div>
+      <p role="alert" id="compareError"></p>
+    </dialog>
+    <dialog id="history">
+      <div class="row">
+        <h2>Последние оценки</h2>
+        <button class="close">Закрыть</button>
+      </div>
+      <p id="historyInfo" role="status"></p>
+      <div id="records"></div>
+    </dialog>
+    <dialog id="data">
+      <div class="row">
+        <h2>Источники данных</h2>
+        <button class="close">Закрыть</button>
+      </div>
+      <p>
+        Поиск адресов — Photon / ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Границы плит — Bird, H.
+        Ahlenius, Nordpil / <a href="https://github.com/fraxen/tectonicplates">PB2002</a>.
+      </p>
+      <p id="collector"></p>
+      <p>
+        USGS обновляет каталог землетрясений. EMSC хранится отдельно. PB2002 и GSRM загружены
+        локально. EarthScope доступен по запросу.
+      </p>
+      <label
+        >Ключ администратора, если задан<input id="key" type="password" autocomplete="off"
+      /></label>
+      <div class="pair">
+        <button data-src="usgs">USGS · 7 дней</button><button data-src="emsc">Лента EMSC</button>
+      </div>
+      <label
+        >Файл USGS · CSV или GeoJSON<input
+          type="file"
+          id="file"
+          accept=".csv,.geojson,.json" /></label
+      ><button id="upload" class="primary">Загрузить файл</button>
+      <div id="io" role="status"></div>
+      <p>Для нового отчёта после импорта выполните расчёт повторно.</p>
+    </dialog>
+  </body>
+</html>

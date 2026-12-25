@@ -1,0 +1,9 @@
+{
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+  "downloaded": "2026-12-20T10:32:01.452682+00:00",
+  "minmagnitude": 4,
+  "count": 15741,
+  "first": "2026-01-01T01:25:20.926Z",
+  "last": "2026-12-20T08:56:45.246Z",
+  "sha256": "44dc2ab8db775429ea7aa957dcead4363a0b37c4bc8fff69c479a1e5cac262c4"
+}

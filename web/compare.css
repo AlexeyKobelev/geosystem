@@ -1,0 +1,334 @@
+.compare-actions,
+.impact-select,
+#picked,
+.history-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.compare-actions {
+  flex-wrap: wrap;
+}
+#tray {
+  margin: 0 0 16px;
+  padding: 17px 20px;
+  scroll-margin-top: 70px;
+}
+#toggleCompare[aria-expanded='true'],
+#savePoint {
+  background: var(--selected);
+  color: var(--accent);
+  border-color: var(--selected);
+}
+#toggleCompare:hover,
+#savePoint:hover {
+  border-color: var(--accent);
+}
+#tray .sub,
+#impactDash > p,
+#compareBody > p {
+  font-size: 13px;
+  color: var(--gray);
+  line-height: 1.55;
+  margin: 11px 0;
+}
+#trayStatus:not(:empty),
+#historyInfo:not(:empty),
+#compareError:not(:empty) {
+  font-size: 13px;
+  margin: 10px 0;
+  color: var(--accent);
+}
+#compareError:not(:empty) {
+  color: var(--danger);
+}
+#clearTray {
+  border: 0;
+  font-size: 13px;
+  color: var(--gray);
+  padding: 5px;
+}
+#picked {
+  flex-wrap: wrap;
+}
+#picked > div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+#picked button {
+  border: 0;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+}
+#picked button:hover {
+  background: var(--hover);
+}
+#picked span {
+  min-width: 0;
+}
+#picked b,
+#picked small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+  font-size: 13px;
+}
+#picked small {
+  font-size: 11px;
+  font-weight: 450;
+}
+#picked button + button {
+  font-size: 19px;
+  color: var(--gray);
+  padding: 11px 10px;
+}
+#picked strong,
+.compare-index {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  font:
+    bold 12px Inter,
+    sans-serif;
+  margin: 0 8px 0 2px;
+}
+.compare-index {
+  border: 1.5px solid white;
+  box-shadow: 0 1px 5px #13255342;
+}
+#records .history-choice {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+#records .history-choice button {
+  margin: 0;
+  font-size: 13px;
+  min-width: 0;
+}
+#records .history-choice button:first-child {
+  border: 0;
+  flex: 1;
+}
+#records .history-choice button + button {
+  width: auto;
+  color: var(--accent);
+}
+#impactDash {
+  scroll-margin-top: 85px;
+}
+.impact-select {
+  align-items: flex-end;
+  gap: 18px;
+  margin: 16px 0;
+}
+.impact-select label {
+  min-width: min(360px, 100%);
+  color: var(--gray);
+}
+.impact-select select {
+  margin-top: 6px;
+  max-width: 100%;
+}
+.impact-select span {
+  font-size: 13px;
+  color: var(--gray);
+  line-height: 1.65;
+}
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.impact-grid > div {
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: 9px;
+}
+.impact-grid strong {
+  display: block;
+  color: var(--accent);
+  font-size: 23px;
+  margin: 6px 0;
+}
+.impact-grid span {
+  font-weight: 550;
+  font-size: 14px;
+}
+.impact-advice,
+.compare-banner {
+  background: var(--selected);
+  padding: 16px;
+  border-radius: 9px;
+}
+.impact-advice b,
+.compare-banner h3 {
+  color: var(--accent);
+  margin: 0;
+}
+.impact-advice p,
+.compare-banner p {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+#compareDialog {
+  width: min(1120px, 96vw);
+  max-width: 96vw;
+  max-height: 91dvh;
+  padding: 22px;
+}
+#compareBody {
+  min-width: 0;
+}
+.compare-scroll {
+  overflow: auto;
+  max-height: 54vh;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.compare-scroll table {
+  border-spacing: 0;
+  border-collapse: separate;
+  width: 100%;
+  table-layout: fixed;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.48;
+}
+.compare-scroll :is(td, th) {
+  background: var(--surface);
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 11px 15px;
+}
+.compare-scroll th {
+  color: var(--gray);
+  font-weight: 550;
+}
+.compare-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  width: 180px;
+  z-index: 1;
+  background: var(--muted-bg);
+}
+.compare-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--muted-bg);
+  color: var(--ink);
+  font-size: 15px;
+}
+.compare-scroll thead th:first-child {
+  z-index: 3;
+}
+.compare-scroll th small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.compare-scroll thead .preferred {
+  color: var(--accent);
+  background: var(--selected);
+}
+.compare-track {
+  height: 5px;
+  border-radius: 4px;
+  background: var(--muted-bg);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.compare-track > div {
+  background: var(--bar);
+  height: 100%;
+  transform-origin: left;
+  border-radius: 4px;
+  animation: stretch 0.4s ease-out;
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-track > div {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .heading,
+  .impact-select,
+  #compareDialog > .row,
+  #out > .row {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .heading .compare-actions {
+    margin-left: auto;
+  }
+  .impact-grid {
+    grid-template-columns: 1fr;
+  }
+  .impact-grid > div {
+    padding: 10px 13px;
+  }
+  .impact-grid strong {
+    font-size: 19px;
+  }
+  #compareDialog,
+  #tray {
+    padding: 13px;
+  }
+  .compare-scroll th:first-child {
+    width: 111px;
+  }
+  .compare-scroll :is(td, th) {
+    padding: 10px;
+    font-size: 12px;
+  }
+  #toggleCompare {
+    font-size: 12px;
+  }
+  #tray .compare-actions button {
+    font-size: 12px;
+  }
+  #tray .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #picked > div {
+    max-width: 100%;
+  }
+  #compareDialog .compare-actions button {
+    font-size: 12px;
+  }
+}

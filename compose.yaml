@@ -1,0 +1,56 @@
+services:
+  models:
+    build: .
+    command: ["python", "-m", "uvicorn", "server.worker:app", "--host", "0.0.0.0", "--port", "8001"]
+    volumes: [catalog:/app/data]
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+  data-collector:
+    build: .
+    command: ["python", "-m", "uvicorn", "server.collector:app", "--host", "0.0.0.0", "--port", "8002"]
+    volumes: [catalog:/app/data]
+    networks: [private,default]
+    environment:
+      SYNC_MINUTES: ${SYNC_MINUTES:-60}
+      PHOTON_URL: ${PHOTON_URL:-https://photon.komoot.io/api}
+    depends_on:
+      models:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/ready',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  api:
+    build: .
+    depends_on:
+      models:
+        condition: service_healthy
+      data-collector:
+        condition: service_healthy
+    environment:
+      WORKER_URL: http://models:8001
+      COLLECTOR_URL: http://data-collector:8002
+      ADMIN_KEY: ${ADMIN_KEY:-}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080}
+    volumes: [catalog:/app/data]
+    networks: [private,default]
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+networks:
+  private:
+    internal: true
+volumes:
+  catalog:

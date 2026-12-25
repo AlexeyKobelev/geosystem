@@ -1,0 +1,17 @@
+{
+  "name": "Токио · жилой дом",
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "building_type": "residential",
+  "start_date": "2026-03-20",
+  "handover_date": "2028-09-01",
+  "as_of": "2026-12-21",
+  "site_soil": "missing",
+  "year": 2026,
+  "radius_km": 150,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5,
+  "include_soil": false,
+  "include_itrf": false
+}

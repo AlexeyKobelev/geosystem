@@ -1,0 +1,30 @@
+{
+  "source": "https://files.isric.org/soilgrids/latest/data_aggregated/5000m/",
+  "sha256": {
+    "sand_0-5cm_mean_5000.tif": "af70445daad0ff93830e81805e55c2b84ff6bf4f4ac2d62e0ab6bc1648e7708f",
+    "silt_0-5cm_mean_5000.tif": "3ab90a1fa4b85008924426c104a43954813c3b3a0e59a7d9e7ac007706585af5",
+    "clay_0-5cm_mean_5000.tif": "8d75b5db5bb295b4f54e64068d5cdbae8283ae7d6fab5278b9225face1b7020a",
+    "bdod_0-5cm_mean_5000.tif": "94860e1136cc6d6193895ed72460f54771f62099cf8148459d2d1cd38808767d",
+    "sand_5-15cm_mean_5000.tif": "8cfb0cc06ddd6c6557e6bbe9c85b502adfa31270e92ad45bfd6255c14d343610",
+    "silt_5-15cm_mean_5000.tif": "7ece6036a8493cb13a3aa44a49b9b34b10ffbd1b5c5434454f10edf8ff4da19f",
+    "clay_5-15cm_mean_5000.tif": "75d8cbd87391814fd400edeb1bd970ea458a1dde2640b2fafd905f84f814e0fb",
+    "bdod_5-15cm_mean_5000.tif": "39813f5e7c2c249eb28fe677976b6c1a6d3085b21128251856556f0fce29e0b9",
+    "sand_15-30cm_mean_5000.tif": "e89d0475f6fcd0651fb90046811af54c229a5aa84d046af3c17a9eceeabcc44c",
+    "silt_15-30cm_mean_5000.tif": "16d7d05e54f4b604f78656558b70e570117495520ac78f6809b18dbbb16e16ef",
+    "clay_15-30cm_mean_5000.tif": "d42c0067eccea56ed3272608149c510e5fc1aa0c555cc6782c972cc1b768f72b",
+    "bdod_15-30cm_mean_5000.tif": "1b6dec06d3627cafdbadd516cb75009f94832f80192e778ad5f3b9ecdf6ce75e",
+    "sand_30-60cm_mean_5000.tif": "ba036ce7855dcff43779e39f69334f5de08b6fcb8f1dfa1ccca056e7be93ae7d",
+    "silt_30-60cm_mean_5000.tif": "0eed1b7c5b60f9c61dd016d798f3135d54eb8490d310254ee7f3558baedf35d4",
+    "clay_30-60cm_mean_5000.tif": "b980153413d469a39163fbebd8011ca64c834850427fdb21560deaae6b6007da",
+    "bdod_30-60cm_mean_5000.tif": "613233e966fd05f8133bfae97b5ca76af066cebfa6f34324d79c812c361db070",
+    "sand_60-100cm_mean_5000.tif": "c550fb88cff5cefa1df7fd55c0229c0d3246a2cef240f7b63e27f7556002381a",
+    "silt_60-100cm_mean_5000.tif": "4718c916619b1804ac5194012b01e54d64bc8512ce585b192ed411e2813a1be3",
+    "clay_60-100cm_mean_5000.tif": "211509f341e87746781a41d9110980ec1e261f1a55593d259d988b14fe00fb42",
+    "bdod_60-100cm_mean_5000.tif": "e05c39dabb4ad9f38f8ff6b852d16f54ee0b361524dbfde6f1dca1ae735e490b",
+    "sand_100-200cm_mean_5000.tif": "0e7288cc90c251c1c0969e63484ce992b029c1e03c4baf56f067b3ec883cb07c",
+    "silt_100-200cm_mean_5000.tif": "1fab822dfa5e79ddd0381680c04d073ce9e12ab88754486b0f4234daa4f1fcfd",
+    "clay_100-200cm_mean_5000.tif": "b00e2b3920764149df091e1d84ef941aea076530c4a92a0f5ed4337c84574f57",
+    "bdod_100-200cm_mean_5000.tif": "7ce39f5f284f437d8c94d0502ec8af3bb546be56fb6f466071bdf2ea38878039"
+  },
+  "retrieved": "2026-12-21T18:58:32.840717+00:00"
+}
