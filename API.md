@@ -1,227 +1,878 @@
-# Подключение клиентского приложения
+# GeoSystem API - запросы и ответы
 
-Базовый адрес при локальном запуске — http://127.0.0.1:8080. Форма по корневому адресу даёт рабочий пример без зависимостей со стороны браузера. Исходный код находится в `web/index.html`, `web/app.js`, `web/soil.js`, `web/dashboards.js`, `web/compare.js` и `web/style.css`. Основной сайт можно подключить к этому же API, запустив его по HTTP на порту 8000, 5173 или 3000. Другие адреса укажите в FRONTEND_ORIGINS. Открытие страницы как файла не поддерживает обращения к локальному API.
+Базовый адрес - `http://127.0.0.1:8080`. Примеры получены на локальной базе с отключённой фоновой синхронизацией. Запрос `POST /v1/assessments` возвращает уникальный `id` для каждой оценки. Этот идентификатор используется в пути вместо `{key}` и в массиве `ids` для сравнения площадок.
 
-| Метод | Путь | Результат |
-|---|---|---|
-| GET | /health/live | Доступность API |
-| GET | /health/ready | Готовность расчёта и версия каталога |
-| GET | /v1/collector | Доступность сборщика, ревизия и интервал синхронизации |
-| POST | /v1/geocode | Поиск по адресу через Photon |
-| POST | /v1/region-point | Проверить контур и вернуть точку внутри |
-| POST | /v1/soil | Модельная Vs30, профиль почвы и статус источников |
-| POST | /v1/tectonics | Геология границы, поле скоростей GSRM и ITRF2020 |
-| GET | /v1/models | Проверенные пороги и метрики на тестовых и внешних данных |
-| GET | /v1/rules | Правила, статусы и условия совместимости |
-| GET | /v1/events?source=usgs&limit=100&offset=0 | Текущие записи с исходной магнитудой mag и сопоставимой mw, если определена |
-| GET | /v1/events/imports | Источники, хеши, изменения и закрытые годы |
-| POST | /v1/events/sync | Обновление источника по JSON |
-| POST | /v1/events/upload | Форма multipart/form-data с одним полем file |
-| POST | /v1/predict | Годовая оценка ячейки по координатам и году |
-| POST | /v1/map | Геометрия H3 и вероятности по порогу |
-| POST | /v1/analytics | Статистика в радиусе и фигуры Plotly |
-| POST | /v1/epicenters?limit=1000&offset=0 | Страница событий в GeoJSON и общее число total |
-| POST | /v1/assessments | Сохранённая оценка, правила, графики и ссылка на PDF |
-| GET | /v1/assessments | История с параметрами limit и offset |
-| GET | /v1/assessments/{id} | Снимок оценки |
-| GET | /v1/assessments/{id}/charts/{name}.png | PNG с именем annual, magnitude, depth или probability |
-| GET | /v1/relief/{z}/{x}/{y}.jpg | Локальный тайл Natural Earth, 256 × 256, уровни 0–10 |
-| GET | /v1/assessments/{id}/hazard-map.png | Сохранённая карта 1800 × 1482 |
-| GET | /v1/assessments/{id}/hazard-map.json | Ячейки, контур, шкала и значения карты |
-| GET | /v1/assessments/{id}/report.pdf | Светлый отчёт A4 с навигацией и встроенными шрифтами Inter |
-| POST | /v1/comparisons | Сравнить от двух до пяти сохранённых оценок |
-| POST | /v1/comparisons/report.pdf | Получить сравнительный PDF по тем же идентификаторам |
+[Состояние](#состояние-сервисов) · [Площадка](#площадка-и-карта) · [Прогноз](#землетрясения-и-прогноз) · [Оценка и сравнение](#оценка-площадок) · [Экспорт](#карты-графики-и-отчёты) · [Каталог](#обновление-каталога) · [Модели](#модели-и-правила) · [Ошибки](#примеры-ошибок)
 
-## Оценка сотрясений и сравнение в 2.13
+## Состояние сервисов
 
-В ответе `POST /v1/assessments` поле `impact` содержит `method`, `scope`, `revision`, `catalog_as_of`, период, радиус, `vs30`, `basis`, `message` и границы расчёта. Возможны статусы `available`, `no_speed` и `no_events`. Поле `events` содержит до трёх событий по убыванию медианы PGA. В `values.pga`, `values.sa02` и `values.sa1` находятся `median`, `low` и `high` в долях g. В `peaks` хранятся максимумы медиан каждого показателя среди всех подходящих событий. При невозможности оценки `peaks` равно `null`. Показатель `qualifying` учитывает пригодность события по магнитуде, глубине и расстоянию до проверки Vs30. Поле `large` считает Mw > 7,5. Среди исключённых по глубине и расстоянию (`omitted`) выделены случаи `unresolved` без пригодной глубины или с расстоянием до очага менее 5 км.
+### `GET /health/live` - Доступность API
 
-Область `surface_scenario` означает сценарную оценку на поверхности. В списке `decision.suppress` код `design_shaking` заменяет старое имя `site_specific_shaking` для R05, R17 и R18. При R17 дополнительно запрещён расчёт `surface_scenario`. Прототип не назначает проектные нагрузки даже при наличии измерений. Поле `decision.advice.impact_action` даёт текст для проектировщика. В `stats` сохранена пользовательская область графиков. Для рекомендаций берём отдельный фиксированный радиус 200 км и шесть лет каталога. Подробности и источники приведены в [IMPACT.md](IMPACT.md).
+```http
+GET http://127.0.0.1:8080/health/live
+```
 
-Оба маршрута сравнения принимают JSON-объект с массивом `ids` из 2–5 уникальных идентификаторов. Вызовите `POST /v1/assessments` для разных точек и передайте значения `id` в нужном порядке. [Исполняемый пример](tools/example_comparison.py) использует только локальные сервисы.
+Ответ `200 OK`
 
-- При `status=preferred` поле `winner` содержит идентификатор рекомендуемой для дальнейших изысканий точки. При `inconclusive` оно равно `null`. Оба результата возвращают HTTP 200 и допускают выгрузку PDF. `rows` содержит данные площадок, `criteria` задаёт порядок показателей, `message`, `reasons` и `note` объясняют решение.
-- Для отсутствующей записи возвращается 404. При повторах идентификаторов или координат, неверном числе записей либо попытке сравнить старую оценку без `impact` возвращается 422. Расчёты разных версий правил, прогноза или каталога не получают предпочтения.
-- Если между чтениями каталога при создании оценки изменилась ревизия, повторите запрос после ответа 409.
+```json
+{"alive": true}
+```
 
-## Экспорт PDF
+### `GET /health/ready` - Готовность моделей и каталога
 
-Откройте адрес из поля `report_url` сохранённой оценки. Сервис вернёт `application/pdf` в светлой теме без дополнительных параметров. Закладки и ссылки в заголовке зависят от доступных разделов. Векторные графики строятся по полям сохранённого ответа. Снимок карты извлекается из той же записи оценки, без обращения к внешним сервисам и без повторного запуска моделей. Ранее скачанный файл нужно открыть заново по ссылке из истории, чтобы получить новое оформление.
+```http
+GET http://127.0.0.1:8080/health/ready
+```
 
-## Запрос из JavaScript
+Фрагмент ответа `200 OK`
 
-```js
-const base = "http://127.0.0.1:8080";
-async function post(path, body) {
-  const response = await fetch(base + path, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(body)
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(JSON.stringify(result.detail));
-  return result;
+```json
+{
+  "ready": true,
+  "version": "4",
+  "cells": 41162,
+  "resolution": 3,
+  "preloaded_year": 2026,
+  "reference_checked": true,
+  "catalog_revision": 1
 }
-
-const site = {latitude: 53.037, longitude: 158.655};
-const filters = {...site, radius_km: 200, start_year: 2021, end_year: 2026, min_mw: 4.5};
-const assessment = await post("/v1/assessments", {
-  ...filters, name: "Петропавловск-Камчатский", year: 2026,
-  building_type: "residential", site_soil: "missing",
-  start_date: "2026-03-20", handover_date: "2028-09-01"
-});
-const pdfUrl = base + assessment.report_url;
-const pngUrl = base + "/v1/assessments/" + assessment.id + "/charts/annual.png";
-const annual = assessment.charts.annual;
-// В приложении с Plotly.js нужен контейнер с id="annual".
-Plotly.react("annual", annual.data, annual.layout, {responsive: true, displaylogo: false});
 ```
 
-`assessment.decision.message` содержит основной статус, `hits` — все сработавшие правила, причины, проверенные факты и действия. Учитывайте `suppress`. В интерфейсе используйте только текст из `advice` без идентификаторов и внутренних пояснений. При отсутствии применимого прогноза поле `forecast` равно null, а `limitation` поясняет причину. Для такого случая график probability отсутствует.
+### `GET /v1/collector` - Состояние сборщика данных
 
-## Выбор площадки и района
-
-```js
-const found = await post("/v1/geocode", {query: "Москва, Тверская улица, 13"});
-// Перед выбором покажите found.items пользователю.
-// label содержит адрес, latitude и longitude — координаты.
-const polygon = [[157, 52], [160, 52], [160, 54], [157, 54]];
-const checked = await post("/v1/region-point", {...site, polygon});
-const selection = {latitude: checked.latitude, longitude: checked.longitude};
-const plate = await post("/v1/tectonics", {...selection, rings: 3, include_itrf: false});
-const region = await post("/v1/analytics", {...filters, ...selection, polygon});
+```http
+GET http://127.0.0.1:8080/v1/collector
 ```
 
-Контур задаётся парами [долгота, широта]. Формат тела — массив вершин без оболочки GeoJSON. Кольцо замыкается автоматически. Доступны простые многоугольники от 3 до 100 вершин до 60° по долготе и 30° по широте. При выборе на карте ограничение по широте ±85°. Для проверки с переходом через 180° долготы разворачиваются относительно выбранного меридиана. При moved=true покажите пользователю перенесённый маркер.
-
-`polygon` принимают /v1/analytics, /v1/epicenters и /v1/assessments. При наличии контура радиус не участвует в отборе событий для графиков истории. Для расчёта сотрясений и рекомендаций центр фиксированной окружности совпадает с маркером. При точке вне него или самопересечениях возвращается 422. Версия 1 API с одним радиусом сохраняет работоспособность. В оценку также можно передать текстовое поле address до 340 символов.
-
-`/v1/tectonics` по умолчанию запрашивает EarthScope. Передайте include_itrf=false для локального режима. У /v1/assessments по умолчанию include_itrf=false. В ответе plates содержатся совпадения PB2002, boundary — параметры участка и координаты ближайшей точки, gsrm — движение в ячейке, vectors — соседние векторы, itrf — дополнительная модель. Статус itrf_status принимает disabled, updated, cached, stale или unavailable. Если онлайн-расчёт не удался, локальные данные сохраняются. Диагностируйте проблемы внешних загрузок через GET /v1/collector и логи data-collector.
-
-## Карта и модель
-
-Пример дополнительного запроса из того же модуля
-
-```js
-const grid = await post("/v1/map", {...site, year: 2026, rings: 2, threshold: "m6"});
-const events = await post("/v1/epicenters?limit=1000&offset=0", filters);
-const year = await post("/v1/predict", {...site, year: 2026});
-```
-
-Слой карты содержит от 0 до 8 колец H3 вокруг площадки. Даже при rings = 0 возвращается центральная ячейка. GeoJSON использует порядок долгота, широта. Для ячеек у линии перемены дат долготы развёрнуты вокруг центра запроса, могут выходить за диапазон ±180°. Используйте показ соседней копии мира. Цветом кодируйте properties.probability по шкале от 0 до 1. Для эпицентров пролистывайте ответ до total. Для v4 до 2026 года доступны год, координаты, глубина и магнитуда без точного времени.
-
-В `values` пороги m45, m50, m52, m6 и m7 соответствуют Mw 4,5, 5,0, 5,2, 6,0 и 7,0. Префикс p_ обозначает вероятность. Поля priority_ содержат приоритет проверки, mc_status_ — диагностику полноты. Поля m6_q50, m6_lo90 и m6_hi90 описывают условную медиану и границы интервала. Разделяйте показатели ячейки и статистику по радиусу. Умножайте вероятность на 100 только при форматировании в процентах. Данные в графике probability уже выражены в процентах.
-
-Проекты принимают building_type из residential, hospital, school, industrial, mine, other. Поле site_soil принимает available или missing. Даты записываются в формате ГГГГ-ММ-ДД. Период наблюдений ограничен 30 годами, радиус от 1 до 1 000 км. Минимальная магнитуда от 4 до 10. Указанный year задаёт отдельный календарный год модели. Поле as_of при отсутствии по умолчанию равно текущей дате UTC. Для определения стадии в местном календаре передайте его явно.
-
-## Ответы при ошибках
-
-- 403 возникает при запрещённом адресе страницы или неверном ключе импорта.
-- 404 означает отсутствие снимка либо запрошенного графика.
-- 409 означает отсутствие закрытого годового каталога для расчёта.
-- 411, 413, 415 и 422 указывают на проблемы длины, размера, формата или полей запроса.
-- 502 означает сбой внешнего источника. Существующий каталог сохраняется.
-- 503 означает недоступность сервиса моделей при прямом запросе расчёта. Отдельно запущенный API способен сформировать ограниченную оценку с объяснением отсутствия прогноза. Локальный run.py останавливает все три процесса, если один из них завершился.
-
-## Результаты и карта версии 2.3
-
-Запрос POST /v1/assessments остался совместим с прежним. Внутренний POST /assessment сервиса моделей возвращает оценку точки и соседних ячеек в одном ответе. Карта отчёта охватывает выбранный район без ограничения в восемь колец публичного /v1/map.
-
-Объект hazard_map содержит image_url, data_url, год year, порог mw, разрешение resolution и cell_id. В intersecting учтены все ячейки, пересекающие район. valid и missing дают количество проверенных и непроверенных ячеек. minimum и maximum заданы в долях единицы для проверенных ячеек района. При отсутствии прогноза hazard_map равен null. В старых оценках поле может отсутствовать. Запрос отсутствующей карты возвращает 404.
-
-В JSON карты координаты points, outlines и site_xy заданы в системе рисунка width × height с началом слева сверху, ось Y направлена вниз. Обрезайте полигоны по рамке от top до bottom. Для каждой записи cells доступны id H3, пересечение с районом inside, mc_status и probability в диапазоне от 0 до 1 либо null. Цветовые интервалы bins включают нижнюю границу, последний включает также единицу. Цвета заданы в colors и missing_color.
-
-Для интерактивной карты в каждом элементе `cells` дополнительно есть `latlngs`. Каждая пара содержит широту и долготу в градусах в порядке Leaflet. Вершины получены по сохранённому H3 без повторного запуска модели. При переходе через 180° долготы разворачиваются относительно маркера. Для контура проекта `project.polygon` сохраняется обратный порядок GeoJSON, долгота и широта. Ползунок меняет заливку на клиенте и не изменяет ранее сохранённое изображение.
-
-Дашборды используют stats, charts, forecast.values и strongest. Массив strongest содержит до пяти событий по убыванию magnitude, с полями year, latitude, longitude, depth и distance_km. Глубина и расстояние заданы в километрах. Для старых записей массив может отсутствовать.
-
-## Грунты версии 2.3
-
-`POST /v1/soil` возвращает справку для одной точки. Этот отдельный запрос разрешает сеть по умолчанию. Передайте false для локального режима.
+Ответ `200 OK`
 
 ```json
-{"latitude":53.04,"longitude":158.31,"include_soil":false}
+{"service": "data-collector", "ready": true, "revision": 1, "sync_minutes": 0}
 ```
 
-В `POST /v1/assessments` добавлены необязательные поля. Значение `include_soil` по умолчанию false для совместимости и защиты координат. При true сборщик вправе запросить USGS и ISRIC. Внешним сервисам грунтов не передаются адрес, тип здания или сведения отчёта. Пара `survey_vs30` (число в м/с, больше нуля и не более 6 000) и `survey_ref` (непустая строка до 96 символов) допустима только при `site_soil="available"`. Разрешено указать наличие изысканий без пары. Отдельное значение без обозначения документа отклоняется с 422. Параметры полного запроса приведены в `examples/project_soil.json`.
+## Площадка и карта
 
-Ответ справки соответствует объекту `soil` сохранённой оценки без пользовательского ввода. Поле `basis` принимает grid, survey или none. Поле `vs30` содержит выбранную скорость либо null. Значения `band` и `texture` вместе с `basis` передаются в правила. Для старых оценок объекта soil может не быть. В новом расчёте исходное значение USGS остаётся в `soil.usgs.data.vs30` даже при вводе измерения. Матрица `window` упорядочена с севера на юг, внутри строк с запада на восток. Центральный элемент [5][5] относится к ближайшему узлу. Состав и плотность находятся в `soil.isric.data.profile`.
+### `POST /v1/geocode` - Поиск координат по адресу
 
-Каждый поставщик возвращает status, label и data. При отсутствии сведений data равен null. Статусы updated, cached, local, fallback, stale обозначают источник данных. Значения no_data, outside и unavailable обозначают пропуск, отсутствие локального покрытия и техническую недоступность соответственно. Для частичного результата HTTP 200 допустим. Поля конкретных данных следует проверять перед обращением к ним. См. [SOIL.md](SOIL.md).
+```http
+POST http://127.0.0.1:8080/v1/geocode
+Content-Type: application/json
 
-Для обзорной сетки `isric.status` равен `regional`, а `primary_status` хранит статус основного запроса. Поля `isric.data.scope` и `resolution_km` равны `regional` и 10. Поля `node_lat`, `node_lon`, `offset_km` описывают центр ячейки и его расстояние до участка. Столбцы `sand`, `silt`, `clay` заданы в процентах, `bdod` в г/см³. Обзор не является входом для правила R22. Координаты для контрольного запроса без сети
+{"query": "Екатеринбург"}
+```
+
+Фрагмент ответа `200 OK`
 
 ```json
-{"latitude":35.68,"longitude":139.69,"include_soil":false}
+{
+  "items": [
+    {
+      "label": "Екатеринбург, Свердловская область, Россия",
+      "latitude": 56.8382071,
+      "longitude": 60.6007886,
+      "kind": "city",
+      "house_number": null
+    }
+  ],
+  "source": "Photon / OpenStreetMap",
+  "status": "updated"
+}
 ```
 
-## Текст карточки в версии 2.11
+### `POST /v1/region-point` - Проверка точки внутри контура
 
-Для каждого элемента `decision.advice.design` выводите поле `recommendation` целиком. Оно уже содержит обоснование. Поля `action` и `reason` сохранены для клиентов, которым нужны отдельные компоненты. Для записи без `recommendation` соедините сохранённые `action` и `reason` через пробел. Заголовок `title`, специалист `owner` и результат `result` выводятся отдельно. Общее поле `decision.advice.recommendation` по-прежнему содержит вывод по площадке или ограничение проекта.
+В каждой паре координат `polygon` первой идёт долгота, второй - широта.
 
-## Предпроектная оценка в версии 2.7
+```http
+POST http://127.0.0.1:8080/v1/region-point
+Content-Type: application/json
 
-Для шахты используйте `building_type=mine`. Координаты привязаны к устью. [Пример запроса](examples/project_mine.json). Для вывода используйте `decision.advice.design` без привязки к порядку или количеству карточек. Реквизиты документов поддерживаются только в API для совместимости. В новой форме таких полей нет.
+{
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "polygon": [
+    [139.6, 35.6],
+    [139.8, 35.6],
+    [139.8, 35.75],
+    [139.6, 35.75]
+  ]
+}
+```
 
-Для первого расчёта `POST /v1/assessments` достаточно названия, координат и типа здания. Год и фильтры можно зафиксировать, как в [примере для Токио](examples/project_decision.json). Поля `start_date` и `handover_date` указывают парой либо пропускают оба. При отсутствии обоих полей или двух значениях null стадия равна `planning`. Одна дата или обратный порядок дат дают HTTP 422.
+Ответ `200 OK`
 
-При переходе с 2.5 замените проверку значения `documented` на обработку `decision.advice.site` и `decision.advice.restriction`. Прежние записи остаются в БД. Если нет поля `site`, это архивный расчёт. Для актуального результата повторите запрос.
+```json
+{"latitude": 35.68, "longitude": 139.69, "moved": false}
+```
 
+### `POST /v1/soil` - Грунты площадки
 
-В `POST /v1/assessments` добавлены необязательные поля `zoning_review` и `zoning_ref`. Первый параметр передаёт вывод специалиста со слов пользователя. При `missing` (по умолчанию) ссылка отсутствует. Для остальных значений нужен непустой текст `zoning_ref` до 140 символов с обозначением документа и основанием. Неверное сочетание возвращает HTTP 422.
+```http
+POST http://127.0.0.1:8080/v1/soil
+Content-Type: application/json
 
-| zoning_review | Интерпретация |
-|---|---|
-| missing | Заключение не указано |
-| incompatible | Документ не применим к площадке |
-| unclassified | Карта есть, критерий не установлен |
-| standard_review | По документу предусмотрена обычная проверка |
-| enhanced_review | Введён вывод о дополнительной проверке |
+{"latitude": 35.68, "longitude": 139.69, "include_soil": false}
+```
 
-Старые ключи `decision.status`, `message`, `suppress`, `facts`, `hits` сохранены. Поле `decision.outcome` учитывает независимо `review_rule_ids` и `gap_rule_ids`. Клиент показывает объект `decision.advice` из сохранённой оценки.
+Фрагмент ответа `200 OK`
 
-| Ключ | Содержание |
-|---|---|
-| recommendation, now, position | Вывод, ближайшие действия и оговорка для этапа строительства |
-| stage, checkpoint, stage_rule_id | Плановый этап, срок повторной оценки и правило календаря |
-| limitations, warnings | Массивы с полем text и ссылками rule_ids или источником source |
-| tasks | Пустой массив для совместимости со старыми клиентами |
-| zoning_note | Введённые реквизиты и вывод о карте либо null |
-| scope | Границы применимости |
+```json
+{
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "vs30": 255.7,
+  "basis_label": "По карте USGS",
+  "band_label": "От 180 до 360 м/с, не включая 360",
+  "isric": {
+    "data": {
+      "scope": "regional",
+      "profile": [
+        {
+          "depth_cm": "0-5",
+          "sand": 38,
+          "silt": 35,
+          "clay": 27,
+          "bdod": 1.12
+        }
+      ]
+    }
+  }
+}
+```
 
-`priority` принимает `review`, `data` или `follow_up`. Список истории `GET /v1/assessments` выводит краткое поле `recommendation`. Если в прежнем снимке нет `advice`, доступен прежний статус. `GET /v1/rules` выдаёт базу с правилами и таблицами объединения задач. См. [логику вывода](DECISIONS.md) и [пример запроса](examples/project_decision.json).
+### `POST /v1/tectonics` - Движение плит и ближайшая граница
 
-## Необязательные материалы по участку и проекту
+```http
+POST http://127.0.0.1:8080/v1/tectonics
+Content-Type: application/json
 
-В `POST /v1/assessments` добавлены два необязательных поля. Если они не переданы, приложение покажет проверки для уточнения решения. При изменении точки очистите реквизиты привязанных к ней документов.
+{"latitude": 35.68, "longitude": 139.69, "include_itrf": false, "rings": 0}
+```
 
-- `ground_condition` принимает `unknown`, `competent`, `weak`, `loose_wet`, `fill` или `expansive`. Это неопределённые условия, подтверждённый несущий слой, слабый сжимаемый грунт, рыхлый водонасыщенный песок, насыпь или набухающий грунт. Для известного типа или измеренной скорости укажите `site_soil=available` и `survey_ref`. Можно указать только номер отчёта.
-- Вложенный объект `design` хранит введённые пользователем сведения о проекте. Незнакомые поля и противоречивые данные отклоняются с кодом 422.
+Фрагмент ответа `200 OK`
 
-| Поле design | Что указать |
-|---|---|
-| review | `pending` по умолчанию, `prohibited` при запрете, `conditional` при невыполненных условиях, `approved` при положительном заключении |
-| review_ref | Непустые реквизиты документа до 120 символов для любого статуса кроме pending. При pending поле пустое |
-| condition | Причина запрета или условие до 240 символов. Обязательно только для prohibited и conditional. В других случаях не передавать |
-| seismic_ref, special_ref | Реквизиты расчёта конструкций и отдельного заключения по особым условиям, когда оно требуется |
-| escape_ref, utilities_ref | План эвакуации и проездов, схема коммуникаций |
-| foundation_ref | Расчёт и лист проекта. Требуется при передаче типа фундамента или глубины |
-| foundation | `unknown`, `slab`, `strip`, `driven`, `bored`, `micro`, `other` |
-| excavation_m | Глубина выемки в метрах от проектной поверхности, числом с точностью до 0,001 м. Допустим ноль, при неизвестной глубине передайте null |
+```json
+{
+  "plates": [
+    {
+      "code": "OK",
+      "name": "Охотская"
+    }
+  ],
+  "boundary": {
+    "pair": "OK-PS",
+    "label": "Континентальный трансформный разлом",
+    "distance_km": 84.822,
+    "relative_mm_year": 35.7
+  },
+  "gsrm": {
+    "speed_mm_year": 7.065,
+    "azimuth_deg": 174.24
+  },
+  "itrf_status": "disabled"
+}
+```
 
-Реквизиты сохраняются как сведения пользователя. Максимум 120 символов на реквизит. Система не открывает и не проверяет документы. Ответ хранится вместе с проектом.
+### `GET /v1/relief/{z}/{x}/{y}.jpg` - Фрагмент карты рельефа
 
-## Поля ответа
+```http
+GET http://127.0.0.1:8080/v1/relief/6/56/25.jpg
+```
 
-| Путь в decision.advice | Назначение |
-|---|---|
-| site.code | Категория участка. Принимает `complex`, `geotechnical`, `seismic`, `insufficient`, `conditional` или `candidate` |
-| site.title, site.next | Предварительная оценка участка и дальнейшее действие |
-| site.profile | Три пары label и value для истории, прогноза и грунтов |
-| restriction | null или отдельное ограничение проекта с code, title, action и detail |
-| design | Массив применимых рекомендаций переменной длины. Каждый элемент содержит key, title, owner, recommendation, action, reason и result |
-| verified | Переданные реквизиты. Список не означает, что проверка документов выполнена |
+Ответ - заголовки файла
 
-`decision.verdict` и `decision.advice.verdict` равны коду участка, кроме двух особых случаев. Введённый запрет возвращает `stop`, невыполненное условие — `hold`. Сначала покажите ограничение. Для участка используйте `site`. В интерфейсе выводите текстовые значения как текст, без интерпретации HTML. `decision.status` и `outcome` остаются служебными признаками наличия вопросов к специалистам и пробелов в данных.
+```http
+HTTP/1.1 200 OK
+Content-Type: image/jpeg
+Content-Length: 11968
+```
 
-Только годовой расчёт доступен через `POST /v1/predict`. Наблюдения за текущий год используются в истории и проверке новых событий. Переход на следующий год требует проверенного годового каталога.
+## Землетрясения и прогноз
+
+### `GET /v1/events` - События из каталога USGS
+
+```http
+GET http://127.0.0.1:8080/v1/events?source=usgs&min_mag=6&limit=1&offset=0
+```
+
+Ответ `200 OK`
+
+```json
+[
+  {
+    "source": "usgs",
+    "id": "us7000u727",
+    "time": "2026-12-18T12:54:45.853000Z",
+    "updated": "2026-12-19T15:39:51.008000Z",
+    "latitude": 44.0264,
+    "longitude": 147.6085,
+    "depth": 79.744,
+    "mag": 7.1,
+    "mag_type": "mww",
+    "mw": 7.1164,
+    "cell_id": "832ea0fffffffff",
+    "year": 2026
+  }
+]
+```
+
+### `POST /v1/analytics` - Статистика и график по годам
+
+```http
+POST http://127.0.0.1:8080/v1/analytics
+Content-Type: application/json
+
+{
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "radius_km": 200,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5
+}
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "stats": {
+    "count": 485,
+    "maximum": 6.233,
+    "mean_depth": 56.09,
+    "m6_count": 2,
+    "open_years": [2026]
+  },
+  "charts": {
+    "annual": {
+      "data": [
+        {
+          "type": "bar",
+          "x": ["2021", "2022", "2023", "2024", "2025", "2026*"],
+          "y": [89, 78, 86, 89, 63, 80]
+        }
+      ]
+    }
+  }
+}
+```
+
+### `POST /v1/epicenters` - Эпицентры в формате GeoJSON
+
+```http
+POST http://127.0.0.1:8080/v1/epicenters?limit=1&offset=0
+Content-Type: application/json
+
+{
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "radius_km": 200,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5
+}
+```
+
+Ответ `200 OK`
+
+```json
+{
+  "type": "FeatureCollection",
+  "total": 485,
+  "offset": 0,
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [140.1526, 35.9175]
+      },
+      "properties": {
+        "year": 2026,
+        "time": "2026-08-22T17:00:39.373000Z",
+        "id": "us6000tmta",
+        "source": "usgs",
+        "depth": 61.0,
+        "magnitude": 5.849,
+        "cell_id": "832f5afffffffff",
+        "distance_km": 49.3764991929
+      }
+    }
+  ]
+}
+```
+
+### `POST /v1/predict` - Годовой прогноз для ячейки участка
+
+```http
+POST http://127.0.0.1:8080/v1/predict
+Content-Type: application/json
+
+{"latitude": 35.68, "longitude": 139.69, "year": 2026}
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "model": {
+    "version": "4",
+    "mode": "annual",
+    "through": 2025
+  },
+  "values": {
+    "cell_id": "832f5afffffffff",
+    "year": 2026,
+    "p_m45": 0.995298097933603,
+    "p_m50": 0.876126962209539,
+    "p_m52": 0.705419742813336,
+    "p_m6": 0.160850667609902,
+    "p_m7": 0.01908020741677,
+    "m6_q50": 6.282191054578161
+  }
+}
+```
+
+### `POST /v1/map` - Карта вероятностей в формате GeoJSON
+
+```http
+POST http://127.0.0.1:8080/v1/map
+Content-Type: application/json
+
+{
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "year": 2026,
+  "rings": 0,
+  "threshold": "m6"
+}
+```
+
+Ответ `200 OK`
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "832f5afffffffff",
+      "properties": {
+        "cell_id": "832f5afffffffff",
+        "year": 2026,
+        "threshold": "m6",
+        "probability": 0.16085066760990166,
+        "priority": "priority",
+        "mc_status": "estimated_below_threshold"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [140.82779444306914, 35.67207187894373],
+            [140.63868452912817, 36.278738617858245],
+            [139.9482130546856, 36.44177765047696],
+            [139.45842731845698, 36.0002947919918],
+            [139.6535489098717, 35.399825444213576],
+            [140.33257517368293, 35.23465175428624],
+            [140.82779444306914, 35.67207187894373]
+          ]
+        ]
+      }
+    }
+  ],
+  "model": {
+    "mode": "annual",
+    "through": 2025,
+    "version": "4"
+  }
+}
+```
+
+## Оценка площадок
+
+### `POST /v1/assessments` - Первая площадка - Токио
+
+```http
+POST http://127.0.0.1:8080/v1/assessments
+Content-Type: application/json
+
+{
+  "name": "Токио",
+  "building_type": "residential",
+  "latitude": 35.68,
+  "longitude": 139.69,
+  "year": 2026,
+  "as_of": "2026-12-24",
+  "radius_km": 200,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5
+}
+```
+
+Фрагмент ответа `201 Created`
+
+```json
+{
+  "id": "b0a877f780574ae3b79536c833a76756",
+  "project": {
+    "name": "Токио",
+    "building_type": "residential"
+  },
+  "decision": {
+    "status": "review_required",
+    "advice": {
+      "site": {
+        "code": "seismic",
+        "title": "Условный вариант по сейсмическим условиям"
+      }
+    }
+  },
+  "report_url": "/v1/assessments/b0a877f780574ae3b79536c833a76756/report.pdf"
+}
+```
+
+### `POST /v1/assessments` - Вторая площадка - Тиба
+
+```http
+POST http://127.0.0.1:8080/v1/assessments
+Content-Type: application/json
+
+{
+  "name": "Тиба",
+  "building_type": "residential",
+  "latitude": 35.6074,
+  "longitude": 140.1065,
+  "year": 2026,
+  "as_of": "2026-12-24",
+  "radius_km": 200,
+  "start_year": 2021,
+  "end_year": 2026,
+  "min_mw": 4.5
+}
+```
+
+Фрагмент ответа `201 Created`
+
+```json
+{
+  "id": "e3fe52924e4147eb940e35b6a5dc9dab",
+  "project": {
+    "name": "Тиба",
+    "building_type": "residential"
+  },
+  "report_url": "/v1/assessments/e3fe52924e4147eb940e35b6a5dc9dab/report.pdf"
+}
+```
+
+### `GET /v1/assessments` - История оценок
+
+```http
+GET http://127.0.0.1:8080/v1/assessments?limit=2&offset=0
+```
+
+Ответ `200 OK`
+
+```json
+[
+  {
+    "id": "e3fe52924e4147eb940e35b6a5dc9dab",
+    "created": "2026-12-29T19:06:46.035487Z",
+    "name": "Тиба",
+    "status": "review_required",
+    "recommendation": "Условный вариант по сейсмическим условиям",
+    "report_url": "/v1/assessments/e3fe52924e4147eb940e35b6a5dc9dab/report.pdf"
+  },
+  {
+    "id": "b0a877f780574ae3b79536c833a76756",
+    "created": "2026-12-29T19:06:45.413540Z",
+    "name": "Токио",
+    "status": "review_required",
+    "recommendation": "Условный вариант по сейсмическим условиям",
+    "report_url": "/v1/assessments/b0a877f780574ae3b79536c833a76756/report.pdf"
+  }
+]
+```
+
+### `GET /v1/assessments/{key}` - Сохранённая оценка и рекомендации
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/b0a877f780574ae3b79536c833a76756
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "id": "b0a877f780574ae3b79536c833a76756",
+  "impact": {
+    "method": "Kanno 2006 / GeoSystem 1",
+    "peaks": {
+      "pga": 0.08193881004700306,
+      "sa02": 0.19170265239567635,
+      "sa1": 0.041105509491444335
+    }
+  },
+  "decision": {
+    "advice": {
+      "design": [
+        {
+          "title": "Каркас и передача нагрузок",
+          "owner": "Конструктор",
+          "result": "Схема несущих элементов, расчёт перемещений и узлов крепления фасада."
+        }
+      ]
+    }
+  },
+  "hazard_map": {
+    "image_url": "/v1/assessments/b0a877f780574ae3b79536c833a76756/hazard-map.png",
+    "data_url": "/v1/assessments/b0a877f780574ae3b79536c833a76756/hazard-map.json"
+  },
+  "report_url": "/v1/assessments/b0a877f780574ae3b79536c833a76756/report.pdf"
+}
+```
+
+### `POST /v1/comparisons` - Сравнение площадок
+
+Поле `ids` содержит от двух до пяти разных идентификаторов оценок.
+
+```http
+POST http://127.0.0.1:8080/v1/comparisons
+Content-Type: application/json
+
+{"ids": ["b0a877f780574ae3b79536c833a76756", "e3fe52924e4147eb940e35b6a5dc9dab"]}
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "rows": [
+    {
+      "id": "b0a877f780574ae3b79536c833a76756",
+      "name": "Токио",
+      "formatted": {
+        "p6": "16,09 %",
+        "pga": "0,0819 g",
+        "sa02": "0,1917 g",
+        "sa1": "0,0411 g"
+      }
+    },
+    {
+      "id": "e3fe52924e4147eb940e35b6a5dc9dab",
+      "name": "Тиба",
+      "formatted": {
+        "p6": "16,09 %",
+        "pga": "0,1862 g",
+        "sa02": "0,4670 g",
+        "sa1": "0,1151 g"
+      }
+    }
+  ],
+  "status": "preferred",
+  "winner": "b0a877f780574ae3b79536c833a76756",
+  "reasons": ["По сравнению с № 2 ниже PGA 0,0819 g против 0,1862 g, Sa (0,2 с) 0,1917 g против 0,4670 g, Sa (1,0 с) 0,0411 g против 0,1151 g."]
+}
+```
+
+## Карты, графики и отчёты
+
+### `GET /v1/assessments/{key}/hazard-map.json` - Данные карты сейсмической опасности
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/b0a877f780574ae3b79536c833a76756/hazard-map.json
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "year": 2026,
+  "mw": 6.0,
+  "resolution": 3,
+  "cell_id": "832f5afffffffff",
+  "intersecting": 19,
+  "valid": 19,
+  "missing": 0,
+  "minimum": 0.010095762360472,
+  "maximum": 0.226442465612201,
+  "cells": [
+    {
+      "id": "832f5afffffffff",
+      "probability": 0.160850667609902,
+      "inside": true
+    }
+  ]
+}
+```
+
+### `GET /v1/assessments/{key}/hazard-map.png` - Карта сейсмической опасности в PNG
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/b0a877f780574ae3b79536c833a76756/hazard-map.png
+```
+
+Ответ - заголовки файла
+
+```http
+HTTP/1.1 200 OK
+Content-Type: image/png
+Content-Disposition: inline; filename="GeoSystem_b0a877f780574ae3b79536c833a76756_map.png"
+Content-Length: 1310814
+```
+
+### `GET /v1/assessments/{key}/charts/{name}.png` - График в PNG
+
+Параметр `name` принимает значения `annual`, `magnitude`, `depth` или `probability`.
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/b0a877f780574ae3b79536c833a76756/charts/annual.png
+```
+
+Ответ - заголовки файла
+
+```http
+HTTP/1.1 200 OK
+Content-Type: image/png
+Content-Length: 31578
+```
+
+### `GET /v1/assessments/{key}/report.pdf` - Отчёт по одной площадке в PDF
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/b0a877f780574ae3b79536c833a76756/report.pdf
+```
+
+Ответ - заголовки файла
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/pdf
+Content-Disposition: inline; filename="GeoSystem_b0a877f780574ae3b79536c833a76756.pdf"
+Content-Length: 2419099
+```
+
+### `POST /v1/comparisons/report.pdf` - Отчёт о сравнении площадок в PDF
+
+```http
+POST http://127.0.0.1:8080/v1/comparisons/report.pdf
+Content-Type: application/json
+
+{"ids": ["b0a877f780574ae3b79536c833a76756", "e3fe52924e4147eb940e35b6a5dc9dab"]}
+```
+
+Ответ - заголовки файла
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="GeoSystem_Comparison.pdf"
+Content-Length: 33931
+```
+
+## Обновление каталога
+
+Если задан `ADMIN_KEY`, запросы загрузки и синхронизации передают ключ в заголовке `X-Admin-Key`.
+
+### `POST /v1/events/upload` - Загрузка файла из каталога проекта
+
+Запрос использует `multipart/form-data` с полем `file`. Допустимые форматы - CSV и GeoJSON.
+
+```powershell
+curl.exe -F "file=@examples/usgs.csv" http://127.0.0.1:8080/v1/events/upload
+```
+
+Ответ `200 OK`
+
+```json
+{
+  "revision": 2,
+  "created": "2026-12-29T19:06:46.677297Z",
+  "source": "usgs",
+  "origin": "file",
+  "received": 5,
+  "changed": 0,
+  "unknown_mw": 0,
+  "sha256": "6e6dc4bca9d6893634cbdb56d67a10791aa9b4ead465a44e778ceab69143ee2b"
+}
+```
+
+### `GET /v1/events/imports` - Последняя запись в журнале импорта
+
+```http
+GET http://127.0.0.1:8080/v1/events/imports?limit=1
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "closed": [],
+  "imports": [
+    {
+      "revision": 2,
+      "created": "2026-12-29T19:06:46.677297Z",
+      "source": "usgs",
+      "origin": "file",
+      "received": 5,
+      "changed": 0,
+      "unknown_mw": 0,
+      "sha256": "6e6dc4bca9d6893634cbdb56d67a10791aa9b4ead465a44e778ceab69143ee2b"
+    }
+  ]
+}
+```
+
+### `POST /v1/events/sync` - Синхронизация с USGS за семь дней
+
+```http
+POST http://127.0.0.1:8080/v1/events/sync
+Content-Type: application/json
+
+{"source": "usgs", "days": 7}
+```
+
+Ответ `200 OK`
+
+```json
+{
+  "revision": 3,
+  "created": "2026-12-29T19:06:53.396537Z",
+  "source": "usgs",
+  "origin": "fdsn 2026-12-23..2026-12-30",
+  "received": 139,
+  "changed": 139,
+  "unknown_mw": 6,
+  "sha256": "7d55892d193ea90baf024c5473f82e4c05ce6b7e5b85f7121c62c1b5a910f7b1"
+}
+```
+
+## Модели и правила
+
+### `GET /v1/models` - Параметры модели и метрики
+
+```http
+GET http://127.0.0.1:8080/v1/models
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "model": {
+    "version": "4",
+    "classifier": "History",
+    "preloaded_year": 2026
+  },
+  "periods": {
+    "test": [2021, 2024],
+    "external": [2025, 2025]
+  },
+  "classification": [
+    {
+      "target": "m6",
+      "split": "test",
+      "AP": 0.1691830452702193,
+      "ROC_AUC": 0.9724385929700924,
+      "precision": 0.0473769068584893,
+      "recall": 0.880184331797235
+    }
+  ]
+}
+```
+
+### `GET /v1/rules` - Правила принятия решений
+
+```http
+GET http://127.0.0.1:8080/v1/rules
+```
+
+Фрагмент ответа `200 OK`
+
+```json
+{
+  "version": "0.8.0",
+  "state": "draft",
+  "rules": [
+    {
+      "id": "R01",
+      "when": {
+        "hazard_layer": ["missing", "incompatible"]
+      },
+      "status": "needs_data",
+      "action": "Подобрать нормативную карту, соответствующую координатам, показателю, горизонту и грунтовым условиям.",
+      "reason": "Для площадки не подтверждена применимость карты сейсмического районирования.",
+      "suppress": ["hazard_value", "zone_class"]
+    }
+  ]
+}
+```
+
+## Примеры ошибок
+
+### `POST /v1/events/sync` - Отсутствует обязательный ключ администратора
+
+```http
+POST http://127.0.0.1:8080/v1/events/sync
+Content-Type: application/json
+
+{"source": "usgs", "days": 7}
+```
+
+Ответ `403 Forbidden`
+
+```json
+{"detail": "Для обновления каталога нужен ключ администратора"}
+```
+
+### `GET /v1/assessments/{key}` - Оценка с указанным идентификатором отсутствует
+
+```http
+GET http://127.0.0.1:8080/v1/assessments/00000000000000000000000000000000
+```
+
+Ответ `404 Not Found`
+
+```json
+{"detail": "Оценка не найдена"}
+```
+
+### `POST /v1/predict` - Каталог за предыдущий год ещё не проверен
+
+```http
+POST http://127.0.0.1:8080/v1/predict
+Content-Type: application/json
+
+{"latitude": 35.68, "longitude": 139.69, "year": 2027}
+```
+
+Ответ `409 Conflict`
+
+```json
+{
+  "detail": "Нет проверенного каталога за 2026 год. Последняя доступная оценка за 2026 год."
+}
+```
+
+### `POST /v1/events/sync` - Источник EMSC не поддерживает параметр `days`
+
+```http
+POST http://127.0.0.1:8080/v1/events/sync
+Content-Type: application/json
+
+{"source": "emsc", "days": 7}
+```
+
+Ответ `422 Unprocessable Entity`
+
+```json
+{
+  "detail": [
+    {
+      "field": "body",
+      "message": "EMSC предоставляет отдельную ленту из последних 100 записей"
+    }
+  ]
+}
+```
