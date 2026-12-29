@@ -44,4 +44,4 @@ docker compose down
 
 ## Техническая документация
 
-[API](API.md) · [Правила принятия решений](DECISIONS.md) · [Расчёт сотрясений](IMPACT.md) · [Грунты](SOIL.md) · [Картографические данные](ATLAS.md) · [Тестирование](TESTS.md)
+[API](API.md)
